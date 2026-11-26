@@ -1,0 +1,1 @@
+V6.3 : remplacer app.js et service-worker.js dans la V6.2. Photos CO facultatives (0 à 12). Suppression libre dans OPS. Configuration Drive inchangée.

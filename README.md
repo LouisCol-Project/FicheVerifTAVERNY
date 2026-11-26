@@ -1,95 +1,25 @@
-# Vérif Taverny 4.3 — administration
+# Vérif Taverny V6 — Google Drive (prototype à valider)
 
-Application web statique responsive pour le CIS Taverny. Déployable sur un hébergement statique HTTPS, sans compilation ni serveur applicatif supplémentaire.
+La V6 conserve Firestore et les fonctionnalités V5. Le stockage Firebase Storage est remplacé par Google Drive et Apps Script. Aucun abonnement ni carte bancaire nécessaire pour un compte Google personnel gratuit, dans les limites des quotas. Aucun accès distant n'a été modifié.
 
-## Démarrage et mise à jour
+## Installation — dans cet ordre
+1. Créer un dossier privé `Verif_Tav` dans Google Drive, idéalement avec un compte institutionnel autorisé. Copier l'identifiant du dossier (la partie après `/folders/` dans son URL). Ne pas activer le partage public du dossier.
+2. Sur https://script.google.com/ créer un projet `Verif_Tav_API`. Remplacer le contenu de Code.gs par le fichier `google-drive-setup/Code.gs` livré. Enregistrer.
+3. Paramètres du projet (roue dentée) > Propriétés du script > Ajouter une propriété. Créer ROOT_FOLDER_ID (identifiant du dossier), ADMIN_EMAIL (adresse de connexion photo choisie), ADMIN_CODE et FIELD_CODE (deux codes aléatoires distincts d'au moins 20 caractères, idéalement générés avec un gestionnaire de mots de passe). Ne pas mettre les codes dans GitHub ou dans drive-config.js. ADMIN_CODE donne accès à toutes les écritures/suppressions photo ; FIELD_CODE permet seulement de créer des photos de vérification.
+4. Dans l'éditeur, choisir initializeDrive dans la liste des fonctions, cliquer Exécuter, autoriser l'accès Drive avec le compte propriétaire. Vérifier l'apparition de Photo_Engins et photo_verif dans le dossier privé.
+5. Déployer > Nouveau déploiement > Application Web. Exécuter en tant que : Moi. Qui a accès : Tout le monde (y compris sans compte Google). Si l'organisation interdit ce choix, ne pas contourner la politique : demander l'autorisation ou revoir l'architecture. Cliquer Déployer, copier l'URL /exec. Ouvrir en navigation privée avec ?action=health : le JSON doit afficher ok:true, version:6. Cela vérifie l'accès public, pas la configuration des dossiers.
+6. Dans le dossier de l'application, ouvrir drive-config.js et coller l'URL entre les apostrophes. Aucune clé ou code secret ne doit y figurer. Publier sur HTTPS (GitHub Pages par exemple). Ne pas copier les fichiers de configuration de compte de service Firebase. Mettre à jour le service worker en fermant puis rouvrant l'application et en rechargeant la page. Si nécessaire désinscrire l'ancien service worker et vider le cache du site (attention aux brouillons locaux).
+7. Vérifier d'abord sur un environnement de test : galerie et références locales, administration > Photos > connexion avec ADMIN_EMAIL et ADMIN_CODE, ajout d'une photo, consultation, remplacement et suppression. Puis vérification avec une photo (saisir FIELD_CODE à la première demande, gardé en mémoire de la page), historique, iOS/Android, connexion lente et hors ligne. Confirmer aussi qu'un mauvais code ne permet aucune écriture et que FIELD_CODE ne permet pas de modifier les références.
+8. Si l'appel échoue avec une erreur CORS ou une page HTML de connexion, vérifier que l'URL est /exec et le déploiement est réellement accessible anonymement. Le navigateur doit suivre les redirections Google. Le fonctionnement réseau ne peut être garanti sans test réel sur le compte Google. En cas de changement de Code.gs, Déployer > Gérer les déploiements > Modifier > Nouvelle version > Déployer.
 
-1. Sauvegarder la version actuelle du projet.
-2. Décompresser cette archive à la racine du site, en remplaçant les anciens fichiers.
-3. Ouvrir `index.html` depuis l'hébergement HTTPS, ou tester localement depuis le dossier avec `python -m http.server 8080`, puis ouvrir `http://localhost:8080`.
-4. Vérifier sur un poste de test le chargement des fiches, l'enregistrement, les photos, l'historique et les droits d'accès avant le déploiement opérationnel.
-5. Si une ancienne version de la PWA persiste, fermer puis rouvrir ses fenêtres et actualiser la page. Le nouveau service worker remplace les anciens caches de Vérif Taverny.
+## Cache et photos
+- Les archives de référence intégrées s'affichent immédiatement quand elles existent ; la version Drive prend leur place si elle est accessible. Les visuels d'accueil disposent de secours locaux existants.
+- Cache persistant via Service Worker : photos en ligne conservées 24 h avant actualisation ; échec réseau = dernière photo mise en cache si disponible. Absence confirmée mise en cache 1 h. Les modifications sur l'appareil administrateur invalident son cache ; les autres appareils peuvent afficher l'ancienne photo pendant 24 h. Le navigateur peut évincer les données locales. Les listes de photos d'historique nécessitent une connexion.
+- Les photos distantes existantes ne sont pas incluses : exporter les anciens fichiers et copier sous les chemins exacts Photo_Engins/{poste}/{compartiment}.jpg ou photo_verif/CO-{engin}/{id vérification}/photo_{uuid}.jpg. Les archives locales ne sont pas automatiquement importées. Un fichier supprimé en ligne peut laisser apparaître une archive locale. Ne pas supprimer l'ancien stockage avant vérification.
+- La limite de taille d'une photo est 5 Mo ; la compression V5 est conservée. Le stockage Google gratuit est partagé avec Gmail et Google Photos. Apps Script est soumis aux quotas et aux limites de concurrence : pas de garantie de disponibilité illimitée.
 
-Sur Android/Chrome, l'installation est proposée si le navigateur la permet. Sur iOS, utiliser Safari > Partager > Sur l'écran d'accueil.
+## Sécurité et limites
+Le dossier Drive reste privé, mais l'API web permet la lecture publique des images et listes connues, comme dans la V5. Ne jamais y mettre de photos de victimes, de personnes identifiables, de documents sensibles ou de matériel dont la diffusion est interdite. Obtenir l'autorisation de l'organisation avant déploiement. Les codes partagés sont une protection minimale, pas une authentification nominative ; les diffuser uniquement au personnel autorisé, les renouveler en cas de fuite et ne pas les utiliser ailleurs. Le service public reste exposé aux abus de lecture et de quota. Les codes sont vérifiés côté serveur et gardés uniquement en mémoire côté client. Les anciens comptes Firestore ne sont pas migrés ; leur mécanisme de mots de passe côté client et leurs règles doivent être audités séparément avant exploitation.
 
-## Ce qui change
-
-### Version 4.3
-
-- Administration entièrement refondue : navigation latérale sur ordinateur et cinq onglets fixes accessibles au pouce sur mobile.
-- Tableau de bord de la garde : dernière vérification par poste, progression par engin, matériel manquant et anomalies prioritaires.
-- Suivi des vérifications : période, engin, résultat, recherche, détail des contrôles et photos, export CSV des résultats filtrés.
-- Comptes : création, modification des rôles, réinitialisation du mot de passe, suppression confirmée ; interdiction de supprimer ou déclasser son propre compte administrateur.
-- Éditeur des 18 fiches : ajout, renommage, suppression et réorganisation des compartiments et matériels ; contrôles des doublons et protection du déclenchement du contrôle de pression ARI déjà configuré. Les champs historiques sont préservés ; `itemOrder` est une liste facultative pour conserver l'ordre des matériels. L'éditeur OPS lit également cet ordre.
-- Sauvegarde des fiches par transaction avec détection des changements effectués simultanément. Les photos sont accessibles depuis chaque fiche ou compartiment ; gestion guidée des visuels et bibliothèque avancée.
-- Les données distantes n'ont pas été modifiées pendant le développement. La connexion et les règles Firestore/Supabase existantes restent à vérifier avec un vrai compte administrateur. Le système de connexion historique côté client n'est pas une authentification serveur ; les droits doivent être protégés par les règles du service pour constituer une sécurité effective.
-
-### Version 4.2
-
-- Validation obligatoire du nom et prénom (au minimum un nom valide) avant d'accéder aux engins, aux postes et aux fiches, même par une ancienne URL. Le nom est proposé à nouveau à la session suivante ou après une heure d'inactivité constatée à l'ouverture d'une page.
-- Brouillons isolés par nom de vérificateur ; reprise des anciens brouillons seulement si leur nom correspond.
-- Dans Administration > Photos, choisir **Présentation** (photo de la caserne, logo ou un des cinq engins) ou **Photos des fiches** (engin, poste, compartiment, emplacement photo). Aperçu de la photo actuelle et de la nouvelle image avant remplacement. Aucun chemin de fichier à saisir.
-- Les visuels sont enregistrés dans le bucket existant `Photo_Engins` aux mêmes emplacements que les fiches. L'accueil et les fiches utilisent les photos en ligne en priorité ; sinon la photo d'archive disponible est utilisée.
-- Les photos de repérage restent visibles directement sous le titre du compartiment, avec agrandissement au toucher ; les archives sont identifiées.
-- Les manquants sont mis en évidence en rouge : ligne, compartiment, compteur permanent, boutons d'accès rapide et engin. Les manquants du dernier contrôle restent signalés tant qu'ils n'ont pas été contrôlés.
-- Écran de lancement web avec la photo de la caserne, logo, titre et indicateur de chargement ; images de démarrage iOS pour douze tailles d'iPhone et icône Android adaptative. L'écran de démarrage natif Android dépend du navigateur et ne peut pas être entièrement personnalisé par une PWA. Les visuels iOS natifs sont des ressources embarquées ; la gestion des photos modifie les images de l'application en ligne, pas les ressources natives déjà installées.
-
-Le changement de photo nécessite que les règles du stockage existant autorisent l'ajout ou le remplacement. L'utilisateur administrateur doit tester les droits réels. Aucun fichier distant n'a été modifié pendant le développement.
-
-### Version 4.1
-
-- Accueil avec la véritable photo du CIS et le logo historique retrouvés dans le ZIP fourni, compressés pour un affichage rapide.
-- Grille d'engins avec de grandes photos et indication des postes contrôlés sur la garde. Les images en ligne du projet restent prioritaires ; les vues locales de secours sont identifiées comme archives.
-- Reprise du dernier brouillon directement depuis l'accueil et le choix de l'engin.
-- Progression compacte toujours visible, choix direct du compartiment, bouton « Suivant » qui rejoint le premier matériel restant, boutons Présent/Absent agrandis et barre d'enregistrement fixe.
-- Photos de repérage accessibles dans des galeries dépliables et agrandissables. Les photos historiques du projet servent uniquement de recours visuel, identifiées « Archive » si l'image actuelle est indisponible.
-- Appareil photo et galerie séparés sur smartphone, compression sans bloquer la saisie et compteur de photos.
-- Historique avec choix rapides de la période, miniatures et agrandissement des photos de vérification.
-
-Les images d'archive sont des documents historiques issus de l'ancien projet ; elles ne certifient pas le rangement ou le matériel actuel. Se référer à la fiche en vigueur et contrôler le matériel réel.
-
-### Fonctionnalités conservées de la version 4.0
-
-- Accueil centré sur la garde en cours et cinq engins.
-- Une seule interface et un moteur commun pour les 18 postes ; les anciennes URL sont conservées sous forme de redirections.
-- Contrôle explicite de chaque matériel : présent, absent ou encore à contrôler. Recherche et filtres, progression, brouillon local pendant une heure depuis la dernière modification.
-- Signalement des manquants du dernier contrôle, commentaire obligatoire en présence de manquants et validation ARI à partir de 280 bar lorsque le champ est prévu dans la fiche.
-- Photos des conducteurs : sélection/capture via le téléphone, aperçu, suppression avant l'envoi, compression JPEG et limite de six photos.
-- Confirmation seulement après réponse positive de l'enregistrement ; en cas d'échec, la fiche reste ouverte et le brouillon n'est pas supprimé.
-- Historique par période (7 jours par défaut, 92 jours maximum), filtres par engin, résultat et texte. La nuit commence à 20 h et inclut les contrôles jusqu'à 8 h le lendemain. Détails, commentaires, valeurs et photos chargées à la demande.
-- Les accès Bureau OPS et Administration restent disponibles. Les destinations vers BMM, SAP, Stationnaire, Chef de centre et Consignes SOG ont été retirées de l'accueil car leurs pages étaient absentes du ZIP.
-- Suppression de l'historique Git de l'archive livrée, du fond photographique global et du code dupliqué des fiches.
-
-## Compatibilité des données
-
-Les configurations Firebase et Supabase d'origine ont été conservées. Aucune migration ni modification de données distantes n'a été effectuée.
-
-| Élément | Format conservé |
-|---|---|
-| Structure des fiches | Firestore `FICHEVerif/{id}`, sections avec `order` et `items` |
-| Vérifications | Firestore `verifications/{nomDoc}_{timestampMs}` |
-| Champs | `nomDoc`, `date`, `verificateur`, `commentaire`, `data` |
-| Matériel | Identifiant historique normalisé `section_libellé` ; booléen présent/absent |
-| ARI | Valeur numérique dans `data` lorsque le champ est prévu |
-| Références | Supabase `Photo_Engins/{id}/{section}.jpg` (+ suffixes CVTU historiques) |
-| Photos | Supabase `photo_verif/CO-{engin}/{id vérification}/photo_*.jpg` |
-| Comptes | Firestore `users/{identifiant}`, rôles existants |
-
-## Points de vigilance
-
-- Les brouillons sont locaux au navigateur et ne sont pas des vérifications enregistrées. Les photos sélectionnées ne sont pas conservées après fermeture de la page.
-- La PWA met en cache son interface et les structures déjà consultées. La transmission et l'accès à l'historique nécessitent le réseau ; aucune fausse confirmation hors ligne n'est affichée.
-- Après un échec pendant une transmission avec photos, il est préférable de réessayer depuis la même fiche. Des photos déjà envoyées mais non associées à un contrôle peuvent subsister si la page est fermée.
-- Les anciennes règles d'accès aux comptes authentifient côté navigateur à partir des données Firestore. La restriction de navigation ajoutée n'est pas une protection serveur. Avant un usage sensible, prévoir une migration vers Firebase Authentication, des règles Firestore par rôle et des politiques Supabase appropriées. Il n'est pas nécessaire de modifier les comptes actuels pour tester cette version.
-- Les services distants n'ont pas été sollicités durant la réalisation. Les contrôles réels de droits, d'index Firestore, de stockage des photos et de connectivité doivent être effectués sur un environnement de recette autorisé.
-
-## Organisation
-
-- `index.html`, `app.js`, `app.css` : interface opérationnelle.
-- `model.js` : engins, postes, compatibilité des identifiants et calcul des gardes.
-- `backend.js` : accès aux services, chargé à la demande.
-- `admin.html`, `bureau-ops.html`, `style.css` : espaces de gestion existants.
-- `mobile.css` : composants et adaptation mobile de la version 4.1.
-- `assets/`, `assets-index.js` : images optimisées et index de localisation des photos historiques.
-- `manifest.json`, `service-worker.js`, icônes : installation et cache PWA.
-- Anciennes pages HTML : redirections de compatibilité, sans code métier dupliqué.
+## Horaires et saisie
+07:00–19:00 (affiché 08h–20h), 19:00–07:00 (affiché 20h–08h). Commentaire facultatif, case Présent, non cochée = manquant après confirmation. Les manquants précédents restent signalés.

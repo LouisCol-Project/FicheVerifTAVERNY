@@ -1,12 +1,11 @@
+import {putPhoto,deletePhoto,listFolder,verificationPhotos as readVerificationPhotos} from './photo-storage.js';
 import {assertValidUser,normalizeRole,canonical} from './admin-model.js';
-const config={apiKey:"AIzaSyD14dNcDQW4SygSlo8YC8bJWisLYOh0Es",authDomain:"veriftav.firebaseapp.com",projectId:"veriftav",storageBucket:"veriftav.firebasestorage.app",messagingSenderId:"401217101102",appId:"1:401217101102:web:dd375734d4f0464c146ebf"};
-let dbPromise,storagePromise;
+const config={apiKey:"AIzaSyD14dNcDQW4SygSlo8YC8bJWisLYOh0Es",authDomain:"veriftav.firebaseapp.com",projectId:"veriftav",messagingSenderId:"401217101102",appId:"1:401217101102:web:dd375734d4f0464c146ebf"};
+let dbPromise;
 async function firebase(){
   return dbPromise ||= Promise.all([import('https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js')]).then(([a,f])=>({f,db:f.getFirestore(a.getApps().length?a.getApp():a.initializeApp(config))})).catch(e=>{dbPromise=null;throw e;});
 }
-async function storage(){
-  return storagePromise ||= import('https://esm.sh/@supabase/supabase-js@2').then(m=>m.createClient('https://crekdqowqtivflqhhxfc.supabase.co','sb_publishable_556tCAQOJpCdKuBCM2lM7Q_962-59jD').storage).catch(e=>{storagePromise=null;throw e;});
-}
+
 export function currentUser(){return localStorage.getItem('currentUser')||'';}
 export async function assertAdmin(){
   const id=currentUser();if(localStorage.getItem('userRole')!=='admin'||!id)throw Error('Accès administrateur requis.');
@@ -57,9 +56,7 @@ export async function records(start,end){
   const {f,db}=await firebase(),q=f.query(f.collection(db,'verifications'),f.where('date','>=',start),f.where('date','<',end),f.orderBy('date','desc'));
   const s=await f.getDocs(q);return s.docs.map(d=>({...d.data(),id:d.id}));
 }
-export async function replacePhoto(path,blob){
-  await assertAdmin();const s=await storage(),{error}=await s.from('Photo_Engins').upload(path,blob,{upsert:true,cacheControl:'60',contentType:blob.type});if(error)throw Error(error.message);
-}
-export async function removePhoto(path){await assertAdmin();const s=await storage(),{error}=await s.from('Photo_Engins').remove([path]);if(error)throw Error(error.message);}
-export async function listPhotos(folder=''){const s=await storage(),{data,error}=await s.from('Photo_Engins').list(folder,{limit:100,sortBy:{column:'name',order:'asc'}});if(error)throw Error(error.message);return data||[];}
-export async function verificationPhotos(folder){const s=await storage(),bucket=s.from('photo_verif'),{data,error}=await bucket.list(folder,{limit:100});if(error)throw Error(error.message);return (data||[]).filter(x=>x.name&&x.id).map(x=>bucket.getPublicUrl(folder+'/'+x.name).data.publicUrl);}
+export async function replacePhoto(path,blob){await assertAdmin();return putPhoto('Photo_Engins/'+path,blob);}
+export async function removePhoto(path){await assertAdmin();return deletePhoto('Photo_Engins/'+path);}
+export async function listPhotos(folder=''){return listFolder('Photo_Engins'+(folder?'/'+folder:''));}
+export async function verificationPhotos(folder){return readVerificationPhotos(folder);}

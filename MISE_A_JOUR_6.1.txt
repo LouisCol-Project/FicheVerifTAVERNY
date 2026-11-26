@@ -1,0 +1,11 @@
+VERIF TAVERNY 6.1 — Mise à jour de la V6 Google Drive
+
+Copier les fichiers de cette archive dans le dossier de la V6 existante et accepter le remplacement. Le fichier drive-config.js n'est pas inclus : conserver impérativement celui de votre installation. Aucun changement du déploiement Apps Script ni de ses propriétés n'est requis. Publier les fichiers ensemble. Recharger l'application en ligne pour activer le nouveau service worker.
+
+Carrosseries : dans Google Drive, créer Photo_Engins/Carrosseries/VSSUAP, FPTGP, CCFM, VSRM et VTU. Ajouter des images JPEG, PNG ou WebP de 5 Mo maximum. Le nouvel historique liste ces fichiers. Dans Administration > Photos > Présentation, les emplacements Carrosserie permettent aussi de gérer avant.jpg, arriere.jpg, gauche.jpg, droite.jpg et detail_1.jpg à detail_8.jpg. Les photos de rangement ne changent pas.
+
+Conducteurs : 4 catégories obligatoires avant/arrière/gauche/droite ; 12 photos maximum. Autres postes : 6 maximum, facultatives. Pression ARI minimale 270 BAR sur les fiches prévoyant ce champ.
+
+OPS : accéder via Bureau puis Bureau OPS. La modification des vérifications utilise les règles Firestore existantes ; elle écrit modifiedBy et modifiedAt. Les modifications photo sont immédiates et demandent les identifiants administrateur photo Apps Script existants. Les quatre vues identifiées comme obligatoires peuvent être remplacées mais pas supprimées. Les anciennes fiches sans catégories sont conservées. La gestion historique des modèles et du compte reste accessible via le lien Gestion des fiches / compte.
+
+Limites : l'authentification OPS de la V6 repose sur les comptes Firestore et un état navigateur, et ne garantit pas à elle seule une autorisation serveur. Avant utilisation réelle des corrections, vérifier et renforcer les règles Firestore avec une authentification serveur adaptée. Les photos restent lisibles par l'API existante ; ne pas stocker de données sensibles. Aucun test réel sur votre Drive ou Firestore n'a été effectué. Tester sur une copie avant publication en production.

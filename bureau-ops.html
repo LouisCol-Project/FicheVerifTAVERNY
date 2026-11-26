@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Bureau OPS — Gestion des vérifications</title>
+<title>Bureau OPS — Gestion des fiches</title>
+<script>if(!["admin","OPS"].includes(localStorage.getItem("userRole"))||!localStorage.getItem("currentUser"))location.replace("./index.html?view=office");</script>
 
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#c62828">
@@ -13,11 +14,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
-<link rel="preconnect" href="https://crekdqowqtivflqhhxfc.supabase.co">
-<link rel="preload" as="image" href="https://crekdqowqtivflqhhxfc.supabase.co/storage/v1/object/public/Photo_Engins/logo.png">
 
-<link id="appleIcon" rel="apple-touch-icon" href="https://crekdqowqtivflqhhxfc.supabase.co/storage/v1/object/public/Photo_Engins/logo.png">
-<link id="favicon" rel="shortcut icon" href="https://crekdqowqtivflqhhxfc.supabase.co/storage/v1/object/public/Photo_Engins/logo.png">
+<link rel="preload" as="image" href="./assets/logo.png">
+
+<link id="appleIcon" rel="apple-touch-icon" href="./assets/logo.png">
+<link id="favicon" rel="shortcut icon" href="./assets/logo.png">
 
 <meta name="format-detection" content="telephone=no">
 
@@ -201,6 +202,7 @@ body { background:#f4f5f7 !important; font-family:system-ui,-apple-system,"Segoe
 }
 
 </style>
+<link rel="stylesheet" href="./ops-legacy.css">
 
 </head>
 
@@ -209,8 +211,8 @@ body { background:#f4f5f7 !important; font-family:system-ui,-apple-system,"Segoe
 <div class="app-bg"></div>
 
 <header>
-  <img src="https://crekdqowqtivflqhhxfc.supabase.co/storage/v1/object/public/Photo_Engins/logo.png" class="logoHeader" onclick="location.href='index.html'" loading="eager" fetchpriority="high">
-  <h1>Bureau OPS — Gestion des vérifications</h1>
+  <a href="./index.html" aria-label="Retour à l’accueil"><img src="./assets/logo.png" class="logoHeader" alt="CIS Taverny" loading="eager" fetchpriority="high"></a>
+  <h1>Bureau OPS <small>· CIS Taverny</small></h1><span class="ops-online" id="opsNetwork" role="status"></span>
 </header>
 
 <main class="ops-main">
@@ -218,16 +220,17 @@ body { background:#f4f5f7 !important; font-family:system-ui,-apple-system,"Segoe
   <aside class="ops-sidebar">
 
     <div class="ops-profile">
-      <img src="https://crekdqowqtivflqhhxfc.supabase.co/storage/v1/object/public/Photo_Engins/logo.png" alt="Logo CIS Taverny" loading="eager" fetchpriority="high">
+      <img src="./assets/logo.png" alt="Logo CIS Taverny" loading="eager" fetchpriority="high">
       <h2>Bureau OPS</h2>
-      <p>Gestion des fiches engins</p>
+      <p>Administration opérationnelle</p><span id="opsUser" class="ops-user"></span>
     </div>
 
     
     <button id="btnOpsVerif" class="side-btn active" onclick="showOpsSection('verifications')">
-      <i class="fas fa-clipboard-check"></i> Vérifications
+      <i class="fas fa-clipboard-check"></i> Tableau de bord
     </button>
 
+    <a class="side-btn ops-link" href="./index.html?view=ops-history"><i class="fas fa-clock-rotate-left"></i> Historique et corrections</a>
     <button id="btnOpsPhotos" class="side-btn" onclick="showOpsSection('photos')">
       <i class="fas fa-images"></i> Photos
     </button>
@@ -240,6 +243,8 @@ body { background:#f4f5f7 !important; font-family:system-ui,-apple-system,"Segoe
       <i class="fas fa-rotate"></i> Actualiser
     </button>
        
+    <a class="side-btn ops-link" href="./index.html"><i class="fas fa-house"></i> Retour à l’application</a>
+    <button class="side-btn ops-logout" onclick="logoutOps()"><i class="fas fa-right-from-bracket"></i> Déconnexion</button>
   </aside>
 
   <section class="ops-content">
@@ -248,8 +253,8 @@ body { background:#f4f5f7 !important; font-family:system-ui,-apple-system,"Segoe
       <div class="ops-hero-title">
         <i class="fas fa-screwdriver-wrench"></i>
         <div>
-          <h1>Modification des fiches de vérification</h1>
-          <p>Visualisation, édition, ajout et suppression des sections et matériels contrôlés.</p>
+          <span class="ops-kicker">GESTION OPÉRATIONNELLE</span><h1 id="opsTitle">Tableau de bord</h1>
+          <p id="opsSubtitle">Gérez les fiches des engins, les photos et les vérifications enregistrées.</p>
         </div>
       </div>
     </section>
@@ -313,13 +318,13 @@ body { background:#f4f5f7 !important; font-family:system-ui,-apple-system,"Segoe
       </div>
 
       <div class="ops-stat">
-        <span id="statSections">0</span>
-        <p>Sections chargées</p>
+        <span id="statSections">—</span>
+        <p>Sections de la fiche</p>
       </div>
 
       <div class="ops-stat">
-        <span id="statItems">0</span>
-        <p>Items chargés</p>
+        <span id="statItems">—</span>
+        <p>Matériels de la fiche</p>
       </div>
     </section>
 
@@ -354,7 +359,7 @@ body { background:#f4f5f7 !important; font-family:system-ui,-apple-system,"Segoe
   <div class="ops-card-top">
     <div>
       <h2><i class="fas fa-images"></i> Gestion des photos</h2>
-      <p>Ajouter, modifier ou supprimer les images du bucket Supabase.</p>
+      <p>Ajouter, remplacer ou supprimer les photos de référence dans Google Drive.</p>
     </div>
   </div>
 
@@ -406,98 +411,20 @@ body { background:#f4f5f7 !important; font-family:system-ui,-apple-system,"Segoe
 
 <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+
 
 <script>
-/* =========================================================
-   SUPABASE PHOTOS
-========================================================= */
-const supabaseUrl = "https://crekdqowqtivflqhhxfc.supabase.co";
-const supabaseAnonKey = "sb_publishable_556tCAQOJpCdKuBCM2lM7Q_962-59jD";
-const supabaseBucket = "Photo_Engins";
-
-const sb = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
-
-function getPhotoUrl(fileName) {
-  return `${supabaseUrl}/storage/v1/object/public/${supabaseBucket}/${fileName}`;
-}
-
-function getPublicUrl(fileName) {
-  const { data } = sb.storage
-    .from("Photo_Engins")
-    .getPublicUrl(fileName);
-
-  return data.publicUrl;
-}
-
-/* Logo et fond TAV.png chargés directement depuis Supabase dans le HTML/CSS */
-
-async function uploadPhoto(fileName, file) {
-  const { error } = await sb.storage
-    .from(supabaseBucket)
-    .upload(fileName, file, {
-      cacheControl: "3600",
-      upsert: false
-    });
-
-  if (error) {
-    alert("Erreur ajout photo : " + error.message);
-    return;
-  }
-
-  alert("Photo ajoutée.");
-  refreshPhotos();
-}
-
-async function updatePhoto(fileName, file) {
-  const { error } = await sb.storage
-    .from(supabaseBucket)
-    .upload(fileName, file, {
-      cacheControl: "3600",
-      upsert: true
-    });
-
-  if (error) {
-    alert("Erreur modification photo : " + error.message);
-    return;
-  }
-
-  alert("Photo modifiée.");
-  refreshPhotos();
-}
-
-async function deletePhoto(fileName) {
-  if (!confirm("Supprimer la photo : " + fileName + " ?")) return;
-
-  const { error } = await sb.storage
-    .from(supabaseBucket)
-    .remove([fileName]);
-
-  if (error) {
-    alert("Erreur suppression photo : " + error.message);
-    return;
-  }
-
-  alert("Photo supprimée.");
-  refreshPhotos();
-}
-
-async function refreshPhotos() {
-  const { data, error } = await sb.storage
-    .from(supabaseBucket)
-    .list("", {
-      limit: 100,
-      sortBy: { column: "name", order: "asc" }
-    });
-
-  if (error) {
-    alert("Erreur chargement photos : " + error.message);
-    return;
-  }
-
-  renderPhotos(data || []);
-}
-
+const photoBucket = 'Photo_Engins';
+const driveModule=import('./photo-storage.js');
+function getPhotoUrl(path){return new URL('./drive-media?path='+encodeURIComponent(photoBucket+'/'+path),location.href).href;}
+function getPublicUrl(path){return getPhotoUrl(path);}
+async function listPhotoFolder(path=''){return (await driveModule).listFolder(photoBucket+(path?'/'+path:''));}
+async function authorizePhotoEdit(){const m=await driveModule;if(!await m.photoAdminStatus()){const email=prompt('Adresse e-mail administrateur photo');const code=prompt('Code administrateur photo');if(!email||!code)throw Error('Connexion annulée.');await m.photoAdminLogin(email,code);}}
+async function uploadPhoto(fileName,file){try{await authorizePhotoEdit();await (await driveModule).putPhoto(photoBucket+'/'+fileName,file);refreshPhotos();}catch(e){alert(e.message);}}
+async function updatePhoto(fileName,file){return uploadPhoto(fileName,file);}
+async function deletePhoto(fileName){if(!confirm('Supprimer '+fileName+' ?'))return;try{await authorizePhotoEdit();await (await driveModule).deletePhoto(photoBucket+'/'+fileName);refreshPhotos();}catch(e){alert(e.message);}}
+async function refreshPhotos(){try{renderPhotos(await listPhotoFolder());}catch(e){document.getElementById('photosGrid').textContent='Stockage indisponible : '+e.message;}}
 /* =========================================================
    FIREBASE
 ========================================================= */
@@ -505,7 +432,6 @@ const firebaseConfig = {
   apiKey: "AIzaSyD14dNcDQW4SygSlo8YC8bJWisLYOh0Es",
   authDomain: "veriftav.firebaseapp.com",
   projectId: "veriftav",
-  storageBucket: "veriftav.appspot.com",
   messagingSenderId: "401217101102",
   appId: "1:401217101102:web:dd375734d4f0464c146ebf"
 };
@@ -526,6 +452,7 @@ if(!allowedRoles.includes(currentRole) || !localStorage.getItem("currentUser")){
 }
 
 function logoutOps(){
+  driveModule.then(m=>m.photoLogout()).catch(()=>{});
   localStorage.removeItem("userRole");
   localStorage.removeItem("bureauAccess");
   localStorage.removeItem("currentUser");
@@ -687,7 +614,12 @@ document.getElementById("statFiches").textContent = totalFiches;
    NAVIGATION
 ========================================================= */
 
+let activeOpsSection="verifications";
 function showOpsSection(section){
+  activeOpsSection=section;
+  const labels={verifications:["Tableau de bord","Gérez les fiches des engins, les photos et les vérifications enregistrées."],photos:["Gestion des photos","Organisez les images de référence dans Google Drive."],account:["Mon compte","Modifiez votre mot de passe."]};
+  document.getElementById("opsTitle").textContent=labels[section][0];
+  document.getElementById("opsSubtitle").textContent=labels[section][1];
   const verifications = document.getElementById("verificationsCard");
   const photos = document.getElementById("photosCard");
   const account = document.getElementById("accountCard");
@@ -727,6 +659,8 @@ function scrollToPanel(id){
 }
 
 function refreshCurrentEngin(){
+  if(activeOpsSection==="photos"){refreshPhotos();return;}
+  if(activeOpsSection==="account"){initAccountCard();return;}
   if(currentEngin){
     openEngin(currentEngin);
   }
@@ -743,6 +677,9 @@ function clearSearch(){
 ========================================================= */
 function openEngin(name){
   currentEngin = name;
+  document.querySelectorAll(".ops-engins button").forEach(b=>b.setAttribute("aria-pressed",String(b.textContent.trim()===name)));
+  document.getElementById("statSections").textContent="—";
+  document.getElementById("statItems").textContent="—";
 
   const panel = document.getElementById("enginPanel");
   const fiches = engins[name] || [];
@@ -752,7 +689,7 @@ function openEngin(name){
 
     <div class="fiche-summary">
       <span class="fiche-pill"><i class="fas fa-file-lines"></i> ${fiches.length} fiches</span>
-      <span class="fiche-pill"><i class="fas fa-database"></i> Collection : FICHEVerif</span>
+
       <span class="fiche-pill"><i class="fas fa-pen"></i> Édition structure</span>
     </div>
   `;
@@ -1307,7 +1244,7 @@ async function insertPhoto() {
   nameInput.value = "";
 }
 
-function isSupabaseFolder(file) {
+function isPhotoFolder(file) {
   return !file.id && !file.metadata;
 }
 
@@ -1318,7 +1255,7 @@ function renderPhotos(files) {
     grid.innerHTML = `
       <div class="empty-state">
         <i class="fas fa-image"></i>
-        Aucune photo dans Supabase.
+        Aucune photo en ligne.
       </div>
     `;
     return;
@@ -1326,8 +1263,8 @@ function renderPhotos(files) {
 
   grid.innerHTML = "";
 
-  const folders = files.filter(isSupabaseFolder);
-  const rootPhotos = files.filter(file => !isSupabaseFolder(file));
+  const folders = files.filter(isPhotoFolder);
+  const rootPhotos = files.filter(file => !isPhotoFolder(file));
 
   folders.forEach(folder => {
     const card = document.createElement("div");
@@ -1364,7 +1301,7 @@ function renderPhotoCard(grid, displayName, storagePath) {
   card.className = "photo-admin-card";
 
   card.innerHTML = `
-    <img src="${url}?t=${Date.now()}" alt="${escapeHtml(displayName)}">
+    <img src="${url}&t=${Date.now()}" alt="${escapeHtml(displayName)}">
 
     <strong>${escapeHtml(displayName)}</strong>
 
@@ -1382,21 +1319,7 @@ function renderPhotoCard(grid, displayName, storagePath) {
   grid.appendChild(card);
 }
 
-async function openPhotoFolder(folderName) {
-  const { data, error } = await sb.storage
-    .from(supabaseBucket)
-    .list(folderName, {
-      limit: 100,
-      sortBy: { column: "name", order: "asc" }
-    });
-
-  if (error) {
-    alert("Erreur chargement dossier : " + error.message);
-    return;
-  }
-
-  renderFolderPhotos(folderName, data || []);
-}
+async function openPhotoFolder(folderName){try{renderFolderPhotos(folderName,await listPhotoFolder(folderName));}catch(e){alert(e.message);}}
 
 function renderFolderPhotos(folderName, files) {
   const grid = document.getElementById("photosGrid");
@@ -1420,7 +1343,7 @@ function renderFolderPhotos(folderName, files) {
   }
 
   files
-    .filter(file => !isSupabaseFolder(file))
+    .filter(file => !isPhotoFolder(file))
     .forEach(file => {
       renderPhotoCard(grid, file.name, `${folderName}/${file.name}`);
     });
@@ -1443,7 +1366,9 @@ window.deletePhoto = deletePhoto;
 window.refreshPhotos = refreshPhotos;
 window.openPhotoFolder = openPhotoFolder;
 
-document.addEventListener("DOMContentLoaded", refreshPhotos);
+document.getElementById("opsUser").textContent=localStorage.getItem("currentUser")||"";
+function updateOpsNetwork(){document.getElementById("opsNetwork").textContent=navigator.onLine?"● En ligne":"● Hors ligne";}
+updateOpsNetwork();window.addEventListener("online",updateOpsNetwork);window.addEventListener("offline",updateOpsNetwork);
 </script>
 
 </body>

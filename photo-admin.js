@@ -15,23 +15,23 @@ export function mountPhotoAdmin(mount,services){
     <p id="pa-path" class="pa-path"></p>
     <div class="pa-previews">
       <div class="pa-preview"><strong>Photo actuellement utilisée</strong><img id="pa-current" alt="Visuel actuel" hidden><p id="pa-current-note">Choisir un visuel.</p></div>
-      <div class="pa-preview"><strong>Nouvelle photo</strong><img id="pa-new" alt="Aperçu de la nouvelle photo" hidden><p id="pa-new-note">Sélectionner un fichier image.</p><label class="pa-file">Choisir une image<input id="pa-file" type="file" accept="image/*"></label></div>
+      <div class="pa-preview"><strong>Nouvelle photo</strong><img id="pa-new" alt="Aperçu de la nouvelle photo" hidden><p id="pa-new-note">Sélectionner un fichier image.</p><label class="pa-file">Choisir une image<input id="pa-file" type="file" accept="image/*"></label><label class="pa-file">Prendre une photo<input id="pa-camera" type="file" accept="image/*" capture="environment"></label></div>
     </div>
     <div class="pa-actions"><button id="pa-save" type="button" class="pa-save" disabled>Enregistrer la nouvelle photo</button><button id="pa-delete" type="button" class="danger" disabled>Supprimer le visuel en ligne</button></div>
     <p id="pa-status" class="pa-status" role="status" aria-live="polite"></p>
-    <p class="pa-help">Le chemin est généré automatiquement. Après validation, la photo est remplacée ou créée dans le stockage existant. Les utilisateurs verront le nouveau visuel à la prochaine ouverture ou actualisation.</p>
+    <p class="pa-help">Le chemin est généré automatiquement. Après validation, la photo est remplacée ou créée dans Google Drive. Les utilisateurs verront le nouveau visuel dans les 24 heures (cache local).</p>
   `;
   const $=id=>mount.querySelector('#'+id), buttons=[...mount.querySelectorAll('[data-mode]')];
   const fill=(select,entries)=>select.replaceChildren(...entries.map(([value,label])=>new Option(label,value)));
   let mode='presentation',target=null,selectedFile=null,previewUrl=null,loading=false,uploading=false,token=0,previewToken=0,onlinePhoto=false;
   function message(t,type=''){const el=$('pa-status');el.textContent=t;el.className='pa-status '+type;}
-  function resetSelection(){selectedFile=null;$('pa-file').value='';if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;$('pa-new').hidden=true;$('pa-new').removeAttribute('src');$('pa-new-note').textContent='Sélectionner un fichier image.';updateControls();}
+  function resetSelection(){selectedFile=null;$('pa-file').value='';$('pa-camera').value='';if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;$('pa-new').hidden=true;$('pa-new').removeAttribute('src');$('pa-new-note').textContent='Sélectionner un fichier image.';updateControls();}
   function updateControls(){
     const busy=loading||uploading;
     buttons.forEach(b=>b.disabled=uploading);
     mount.querySelectorAll('select').forEach(el=>el.disabled=uploading||(loading&&['pa-section','pa-slot'].includes(el.id)));
     $('pa-save').disabled=busy||!target||!selectedFile;
-    $('pa-file').disabled=busy||!target;
+    $('pa-file').disabled=busy||!target;$('pa-camera').disabled=busy||!target;
     $('pa-delete').disabled=busy||!target||!onlinePhoto;
   }
   function displayTarget(next){
@@ -79,8 +79,8 @@ export function mountPhotoAdmin(mount,services){
   fill($('pa-vehicle'),vehicles.map(v=>[v.id,v.id]));
   buttons.forEach(b=>b.onclick=()=>selectMode(b.dataset.mode));
   $('pa-target').onchange=presentation;$('pa-vehicle').onchange=selectVehicle;$('pa-post').onchange=fetchSections;$('pa-section').onchange=showRef;$('pa-slot').onchange=showRef;
-  $('pa-file').onchange=()=>{
-    const f=$('pa-file').files[0];if(!f||!target)return;
+  $('pa-file').onchange=$('pa-camera').onchange=e=>{
+    const f=e.target.files[0];if(!f||!target)return;
     if(!f.type.startsWith('image/')&& !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)){resetSelection();message('Sélectionne un fichier image.','error');return;}
     if(previewUrl)URL.revokeObjectURL(previewUrl);selectedFile=f;previewUrl=URL.createObjectURL(f);
     const img=$('pa-new');img.src=previewUrl;img.hidden=false;$('pa-new-note').textContent=f.name;message('');updateControls();

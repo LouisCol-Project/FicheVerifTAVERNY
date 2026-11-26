@@ -1,3 +1,4 @@
+import {photoAdminLogin,photoAdminStatus,photoLogout} from './photo-storage.js';
 import {vehicles,posts,roles,publicPhotoUrl,asDate,dateKey,shift,missing,findPost,orderedSections,orderedItems,isReminder,referencePath} from './model.js';
 import {knownRoles,assertValidUser,dashboardStats,draftSections,buildStructure,recordsCsv} from './admin-model.js';
 import * as api from './admin-api.js';
@@ -196,8 +197,13 @@ function fichesView(token,options={}){
 }
 function photosView(token,options={}){
   setMain(heading('VISUELS DU CENTRE','Gestion des photos','Change les photos d’accueil, des engins et des compartiments avec aperçu.')+
-    '<section class="panel"><div class="panel-head"><div><h2>Modifier un visuel</h2><p>Choisis une destination ; le nom de fichier est généré automatiquement.</p></div></div><div id="photo-admin-mount"></div></section>'+
+    '<section class="panel" id="photo-access"><h2>Accès sécurisé au stockage</h2><p id="photo-auth-status" role="status">Vérification de la connexion…</p><form id="photo-auth-form" class="filter-grid"><label>Adresse e-mail administrateur photo<input id="photo-email" type="email" autocomplete="username" required></label><label>Code administrateur<input id="photo-password" type="password" autocomplete="current-password" required></label><button class="primary">Connexion photos</button></form><button type="button" id="photo-signout" class="secondary" hidden>Déconnecter le stockage</button></section><section class="panel"><div class="panel-head"><div><h2>Modifier un visuel</h2><p>Choisis une destination ; le nom de fichier est généré automatiquement.</p></div></div><div id="photo-admin-mount"></div></section>'+
     '<details class="panel library-panel"><summary>Bibliothèque avancée des images en ligne</summary><p class="muted">Retrouver notamment les images orphelines d’anciennes fiches.</p><div id="library-tools"><button class="secondary" id="load-library">Afficher les fichiers</button></div><div id="library-result"></div></details>');
+  const authStatus=$('#photo-auth-status'),authForm=$('#photo-auth-form'),signout=$('#photo-signout');
+  function showAuth(ok){if(!authStatus.isConnected)return;authStatus.textContent=ok?'Stockage connecté · ajout, remplacement et suppression autorisés.':'Une connexion administrateur photo est nécessaire pour modifier les photos.';authForm.hidden=ok;signout.hidden=!ok;}
+  photoAdminStatus().then(showAuth).catch(e=>{if(authStatus.isConnected)authStatus.textContent=e.message;});
+  authForm.onsubmit=async e=>{e.preventDefault();const b=authForm.querySelector('button');b.disabled=true;try{await photoAdminLogin($('#photo-email').value,$('#photo-password').value);$('#photo-password').value='';showAuth(true);}catch(e){authStatus.textContent=e.message;}finally{b.disabled=false;}};
+  signout.onclick=async()=>{try{await photoLogout();showAuth(false);}catch(e){authStatus.textContent=e.message;}};
   $('#photo-admin-mount').classList.add('photo-management');photoController=mountPhotoAdmin($('#photo-admin-mount'),api);
   if(options.post)photoController.selectReference(options.post,options.section);
   let folder='',request=0;
