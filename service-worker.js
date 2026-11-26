@@ -1,5 +1,5 @@
 importScripts('./drive-config.js');
-const CACHE='verif-tav-v63-20261126';
+const CACHE='verif-tav-v64-20261126';
 const PHOTO_CACHE='verif-drive-photos-v1';
 const SHELL=['./index.html','./app.css','./mobile.css','./app.js','./model.js','./backend.js','./photo-storage.js','./drive-config.js','./upgrade.css','./assets-index.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./icon-maskable.png','./assets/logo.png','./assets/centre.webp',...['VSSUAP','FPTGP','CCFM','VSRM','VTU'].map(v=>'./assets/vehicles/'+v+'.webp')];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
